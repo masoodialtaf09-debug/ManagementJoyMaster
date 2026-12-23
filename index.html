@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050f0c" />
+  <meta name="description" content="Diamond Freedom — Standard Browser AI & Voice Planner + Enhanced DwdManagementJoy Multi-Model Think/Plan/Replan Studio." />
+  <title>Diamond Freedom — Multi-Session AI &amp; DwdManagementJoy</title>
+  <link rel="stylesheet" href="df-styles.css" />
+</head>
+<body>
+  <a class="sr-only" href="#standard-view">Skip to planner workspace</a>
+
+  <header class="df-header">
+    <div class="brand-block">
+      <div class="brand-row">
+        <h1>Diamond Freedom</h1>
+        <span class="badge badge-gold">Diamond White Deal</span>
+        <span id="speaking-pill" class="badge badge-speaking" hidden>● Speaking…</span>
+      </div>
+      <p class="df-sub">Standard (Browser AI + Voice) · Enhanced (DwdManagementJoy Think / Plan / Replan) · Two-Way Sync</p>
+    </div>
+
+    <div class="df-toolbar">
+      <div class="mode-switch" role="group" aria-label="Experience mode">
+        <button type="button" id="tab-standard" class="btn-primary" aria-pressed="true">Standard</button>
+        <button type="button" id="tab-joy" class="btn-secondary" aria-pressed="false">Enhanced (Joy)</button>
+      </div>
+
+      <span id="ai-status-badge" class="badge badge-muted">AI: Probing…</span>
+      <button type="button" id="btn-download-ai" class="btn-ghost" hidden>Download AI</button>
+
+      <select id="voice-select" class="select-ghost" aria-label="Speech voice"></select>
+      <select id="rate-select" class="select-ghost" aria-label="Speech speed">
+        <option value="0.85">0.85x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="1.2">1.2x</option>
+      </select>
+      <select id="lang-select" class="select-ghost" aria-label="Reply language">
+        <option value="en">Reply: English</option>
+        <option value="hi">Reply: Hindi</option>
+        <option value="ur">Reply: Urdu</option>
+      </select>
+
+      <button type="button" id="btn-speak-toggle" class="btn-ghost" aria-pressed="true">Speak: ON</button>
+      <button type="button" id="btn-replay-speak" class="btn-ghost" title="Replay last spoken answer">Replay</button>
+      <button type="button" id="btn-stop-speak" class="btn-ghost">Stop</button>
+      <button type="button" id="btn-print" class="btn-ghost">Print / PDF</button>
+      <button type="button" id="btn-export" class="btn-ghost">Export JSON</button>
+      <label class="btn-ghost file-btn">
+        Import
+        <input id="input-import" type="file" accept="application/json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <!-- Multi-Session Switcher & Undo Bar -->
+  <nav class="df-sessions-bar" aria-label="Business plan sessions">
+    <div class="sessions-left">
+      <label for="session-select" class="hint">Active Plan:</label>
+      <select id="session-select" class="select-session" aria-label="Switch active business plan"></select>
+      <button type="button" id="btn-new-session" class="btn-secondary">+ New</button>
+      <button type="button" id="btn-dup-session" class="btn-ghost">Duplicate</button>
+      <button type="button" id="btn-rename-session" class="btn-ghost">Rename</button>
+      <button type="button" id="btn-delete-session" class="btn-ghost btn-danger">Delete</button>
+    </div>
+    <div class="sessions-right">
+      <button type="button" id="btn-undo" class="btn-ghost" disabled title="Undo last change">Undo</button>
+      <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>
+    </div>
+  </nav>
+
+  <p id="msg" class="df-alert" role="alert" aria-live="assertive"></p>
+
+  <!-- ==================== STANDARD MODE ==================== -->
+  <main id="standard-view" class="df-grid" tabindex="-1">
+    <section class="df-card df-chat-card" aria-label="Browser AI Conversation">
+      <div class="card-head">
+        <div>
+          <h2 id="active-session-title">Plan Conversation</h2>
+          <p id="quota-text" class="hint">Context quota: checking…</p>
+        </div>
+        <span id="mode-pill" class="badge badge-emerald">Interviewing</span>
+      </div>
+
+      <div id="thinking-strip" class="thinking-strip" hidden>
+        <div class="thinking-head">
+          <span class="badge badge-emerald">Thinking Ahead</span>
+          <span id="thinking-source" class="hint">LanguageModel</span>
+        </div>
+        <p id="thinking-text" class="thinking-text"></p>
+      </div>
+
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+      <form id="chat-form" class="chat-form">
+        <label for="user-input" class="sr-only">Your business goal, answer, or question</label>
+        <textarea
+          id="user-input"
+          rows="2"
+          placeholder="Speak or type your goal, e.g. 'Start a cloud kitchen in Srinagar with 2 lakh budget'…"
+          required
+        ></textarea>
+        <div class="chat-actions">
+          <button type="button" id="btn-voice" class="btn-secondary" hidden>Mic</button>
+          <button type="button" id="btn-clean" class="btn-secondary">Clean Draft</button>
+          <button type="button" id="btn-summarize" class="btn-secondary">Summarize</button>
+          <button type="button" id="btn-alt" class="btn-secondary">Alternatives</button>
+          <button type="button" id="btn-stop-ai" class="btn-ghost" hidden>Cancel AI</button>
+          <button type="submit" class="btn-primary">Ask &amp; Capture</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="df-side" aria-label="Captured State and Business Plan">
+      <details class="df-card df-details" open>
+        <summary class="card-head">
+          <h2>Captured Slots</h2>
+          <span class="hint">Tap to edit &amp; recalculate</span>
+        </summary>
+        <div id="slots-list" class="slots-list"></div>
+      </details>
+
+      <details class="df-card df-details" id="alt-card" open>
+        <summary class="card-head">
+          <h2>Alternatives &amp; Trade-Offs</h2>
+          <span class="hint">One-tap apply (Undoable)</span>
+        </summary>
+        <div id="alt-list" class="alt-list"></div>
+      </details>
+
+      <details class="df-card df-details" id="plan-card" open>
+        <summary class="card-head">
+          <h2>Unit Economics Brief</h2>
+          <span class="badge badge-gold">Ramp-Aware Estimates</span>
+        </summary>
+        <div id="economics-box" class="economics-box"></div>
+      </details>
+    </aside>
+  </main>
+
+  <!-- ==================== ENHANCED MODE: DwdManagementJoy ==================== -->
+  <main id="joy-view" class="df-joy-wrap" hidden tabindex="-1">
+    <div class="df-card joy-banner">
+      <div>
+        <h2>DwdManagementJoy — Think, Plan &amp; Replan</h2>
+        <p class="hint">Multi-model orchestration with BYOK keys saved only in this browser. Falls back to demo mode with zero keys.</p>
+      </div>
+      <div id="modeline" class="badge badge-muted">Demo mode</div>
+    </div>
+
+    <details id="keysd" class="df-card df-details">
+      <summary class="card-head">
+        <h2>API Keys &amp; Routing Settings</h2>
+        <span class="hint">Direct browser-to-provider calls</span>
+      </summary>
+      <p class="hint">Keys stay in this browser and go only to the selected provider. Use spending-limit keys.</p>
+      <div id="keyfields" class="joy-keyfields"></div>
+      <div class="joy-row">
+        <label class="joy-label">Quality
+          <select id="quality">
+            <option value="fast">Fast and cheapest</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="best">Best (higher cost)</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="nods" /> Never use DeepSeek</label>
+      </div>
+      <div class="chat-actions">
+        <button id="savekeys" type="button" class="btn-primary">Save keys</button>
+        <button class="btn-ghost" id="testkeys" type="button">Test keys</button>
+        <button class="btn-ghost btn-danger" id="clearkeys" type="button">Clear all keys</button>
+      </div>
+      <div id="testout" class="hint" role="status" aria-live="polite"></div>
+    </details>
+
+    <div id="resume" class="df-card joy-resume" hidden>
+      <b>You have an unfinished project run.</b>
+      <div class="chat-actions">
+        <button id="resgo" type="button" class="btn-primary">Resume</button>
+        <button id="resdel" type="button" class="btn-ghost">Discard</button>
+      </div>
+    </div>
+
+    <form id="joy-app" class="df-card joy-form">
+      <div class="joy-two-col">
+        <label class="joy-label">Start from a template <select id="tpl"></select></label>
+        <label class="joy-label">Project type
+          <select id="type">
+            <option>Software or app</option>
+            <option>Business or startup</option>
+            <option>Writing or content</option>
+            <option>Research or report</option>
+            <option>Data analysis</option>
+            <option>Event or operations</option>
+            <option>Something else</option>
+          </select>
+        </label>
+      </div>
+      <label class="joy-label">Project name <input type="text" id="joy-name" required maxlength="120" /></label>
+      <label class="joy-label">What does finished look like? <textarea id="joy-goal" required maxlength="1500"></textarea></label>
+      <div class="joy-two-col">
+        <label class="joy-label">Audience (optional) <input type="text" id="aud" maxlength="300" /></label>
+        <label class="joy-label">Constraints (optional) <input type="text" id="con" maxlength="300" /></label>
+      </div>
+      <div id="needs" class="joy-needs"></div>
+      <div class="joy-two-col">
+        <label class="joy-label">Review rounds
+          <select id="rounds"><option>1</option><option selected>2</option><option>3</option></select>
+        </label>
+        <label class="joy-label">Attach text files (.txt, .md, .csv, .json)
+          <input type="file" id="files" multiple accept=".txt,.md,.csv,.json" />
+        </label>
+      </div>
+      <label class="joy-label">Or paste document text (optional) <textarea id="doctext" maxlength="100000"></textarea></label>
+      <label class="joy-label">Company profile (tone, terms, audience; saved locally) <textarea id="profile" maxlength="2000"></textarea></label>
+      <div class="chat-actions">
+        <button type="button" id="joy-sync-session" class="btn-secondary">Import &amp; Sync Plan</button>
+        <button type="button" id="stop" class="btn-ghost" disabled>Stop</button>
+        <button type="submit" id="go" class="btn-primary">Think, Plan &amp; Run</button>
+      </div>
+    </form>
+
+    <section id="live" class="df-card" hidden>
+      <div class="card-head">
+        <h2 id="lt">Progress</h2>
+        <span class="badge badge-emerald">Pipeline</span>
+      </div>
+      <div id="steps"></div>
+
+      <div id="res" hidden>
+        <h2 class="sub-head">Final version</h2>
+        <pre id="fin" class="joy-pre"></pre>
+        <p id="usage" class="hint"></p>
+
+        <div class="joy-box">
+          <b>Items to verify</b>
+          <div id="vlist"></div>
+        </div>
+
+        <div class="chat-actions" id="acts"></div>
+
+        <div class="joy-box" id="chgbox" hidden>
+          <b id="chgt">What changed</b>
+          <pre id="chg" class="joy-pre"></pre>
+        </div>
+
+        <div class="joy-replan">
+          <input type="text" id="imp" maxlength="500" placeholder="Replan / improve: e.g. cut capex by 20% and tighten timeline" />
+          <button type="button" id="impgo" class="btn-primary">Replan &amp; Improve</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="df-card">
+      <div class="card-head">
+        <h2>Saved Joy Projects (in this browser)</h2>
+        <div class="chat-actions">
+          <button type="button" class="btn-ghost" id="expall">Export all (JSON)</button>
+          <button type="button" class="btn-ghost btn-danger" id="delall">Delete all</button>
+        </div>
+      </div>
+      <ul id="list" class="joy-list"></ul>
+    </section>
+  </main>
+
+  <script src="df-engine.js"></script>
+  <script>
+    (() => {
+      const tabStandard = document.getElementById('tab-standard');
+      const tabJoy = document.getElementById('tab-joy');
+      const syncPressed = () => {
+        const isJoy = !document.getElementById('joy-view')?.hidden;
+        if (tabStandard) tabStandard.setAttribute('aria-pressed', String(!isJoy));
+        if (tabJoy) tabJoy.setAttribute('aria-pressed', String(isJoy));
+      };
+      tabStandard?.addEventListener('click', () => requestAnimationFrame(syncPressed));
+      tabJoy?.addEventListener('click', () => requestAnimationFrame(syncPressed));
+      syncPressed();
+
+      const postHeight = () => {
+        if (window.parent === window) return;
+        const h = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight
+        );
+        window.parent.postMessage({ type: 'df-freedom-height', height: h }, '*');
+      };
+      window.addEventListener('load', postHeight);
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(postHeight).observe(document.body);
+      }
+    })();
+  </script>
+</body>
+</html>
